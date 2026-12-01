@@ -46,7 +46,7 @@
             </span>
             <div>
                 <h2>DNS resolvers</h2>
-                <p>The servers that look up domain names for you, compared with the network your IP address belongs to.</p>
+                <p>The servers that look up domain names for you, compared with the network your IP address belongs to. A resolver uses IPv4 or IPv6 depending on its own network, not yours. It can have an IPv6 address even when you have no IPv6.</p>
             </div>
         </div>
         <div class="verdict" id="dns-verdict" role="status" hidden>
@@ -153,8 +153,9 @@
                 } else if (leak === false) {
                     showVerdict(
                         "ok",
-                        "No DNS leak detected",
-                        "All resolvers belong to the same network as your IP address, so your DNS queries take the same route as the rest of your traffic.",
+                        "No apparent DNS leak detected",
+                        "All detected resolvers belong to the same network organisation as your IP address. " +
+                        "This doesn't prove your DNS queries take the same route as the rest of your traffic.",
                     );
                 } else {
                     showVerdict(
