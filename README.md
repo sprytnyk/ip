@@ -76,8 +76,13 @@ resolver gets `same_network`, and `leak` is `true` if any resolver is on
 another network. Behind a VPN, that usually means DNS queries skip the tunnel.
 It can also be a DNS provider you picked on purpose, such as a public resolver
 or your VPN's own DNS on a different network, so the page calls it a possible
-leak. Both fields are `null` when the API can't compare the networks, for
-example when an address isn't in the GeoIP database.
+leak. When all resolvers match, the page only says there's no apparent leak,
+because sharing an organisation doesn't prove sharing a route. Both fields are
+`null` when the API can't compare the networks, for example when an address
+isn't in the GeoIP database.
+
+A resolver reaches this server over IPv4 or IPv6 depending on its own network,
+not yours. So an IPv6 resolver can show up for a client with no IPv6.
 
 Run the lookups yourself to test resolvers outside the browser:
 
