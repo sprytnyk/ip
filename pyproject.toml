@@ -12,12 +12,12 @@ dependencies = [
     "fastapi>=0.165.0",
     "geoip2>=5.4.0",
     "jinja2>=3.1",
-    "uvicorn[standard]>=0.54",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [dependency-groups]
 dev = [
-    "httpx2>=2.16.2",
+    "httpx2>=2.17.0",
     "pip-audit>=2.7",
     "pytest>=8",
     "ruff>=0.17.6",
