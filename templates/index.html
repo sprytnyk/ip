@@ -2,73 +2,51 @@
 
 {% block content %}
 {% set other = 6 if data.version == 4 else 4 %}
-<div class="cards">
-    <section class="card hero">
-        <div class="hero-top">
-            <h1>Your IP address</h1>
-            <span class="tag">IPv{{ data.version }}</span>
-        </div>
+<section class="card">
+    <h1>Your IP address</h1>
+    <div class="addresses">
+        <span class="tag">IPv{{ data.version }}</span>
         <p class="hero-ip v{{ data.version }}">{% for part in data.ip.split(":") %}{{ part }}{% if not loop.last %}:<wbr>{% endif %}{% endfor %}</p>
-        <p class="other-ip">
-            <span class="tag">IPv{{ other }}</span>
-            <span class="value ip muted" data-probe="{{ other }}">Not detected</span>
-        </p>
-        <dl class="facts">
-            <div>
-                <dt>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>
-                    Country
-                </dt>
-                <dd>{{ data.country }} ({{ data.iso_code }})</dd>
-            </div>
-            <div>
-                <dt>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
-                    City
-                </dt>
-                <dd>{{ data.city }}</dd>
-            </div>
-            <div>
-                <dt>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><path d="M6 6.5h.01M6 17.5h.01"/></svg>
-                    Organisation
-                </dt>
-                <dd>{{ data.org }}</dd>
-            </div>
-        </dl>
-    </section>
+        <span class="tag">IPv{{ other }}</span>
+        <p class="ip muted" data-probe="{{ other }}">Not detected</p>
+    </div>
+    <dl class="facts">
+        <div>
+            <dt>Country</dt>
+            <dd>{{ data.country }} ({{ data.iso_code }})</dd>
+        </div>
+        <div>
+            <dt>City</dt>
+            <dd>{{ data.city }}</dd>
+        </div>
+        <div>
+            <dt>Organisation</dt>
+            <dd>{{ data.org }}</dd>
+        </div>
+    </dl>
+</section>
 
-    {% if dns_zone %}
-    <section class="card">
-        <div class="card-heading">
-            <span class="section-icon" aria-hidden="true">
-                <svg viewBox="0 0 24 24"><path d="M12 3a15 15 0 0 1 4 9 15 15 0 0 1-4 9 15 15 0 0 1-4-9 15 15 0 0 1 4-9z"/><circle cx="12" cy="12" r="9"/></svg>
-            </span>
-            <div>
-                <h2>DNS resolvers</h2>
-                <p>The servers that look up domain names for you, compared with the network your IP address belongs to. A resolver uses IPv4 or IPv6 depending on its own network, not yours. It can have an IPv6 address even when you have no IPv6.</p>
-            </div>
+{% if dns_zone %}
+<section class="card">
+    <h2>DNS resolvers</h2>
+    <p>These servers look up domain names for you. We compare their networks with yours. A resolver can use IPv6 even if you only have IPv4.</p>
+    <div class="verdict" id="dns-verdict" role="status" hidden>
+        <p class="verdict-title"></p>
+        <p class="verdict-text"></p>
+    </div>
+    <div id="dns-leak" data-zone="{{ dns_zone }}">
+        <p class="muted">Checking…</p>
+    </div>
+    <template id="dns-resolver">
+        <div class="resolver">
+            <span class="tag"></span>
+            <p class="ip"></p>
+            <p class="detail"></p>
+            <span class="badge"></span>
         </div>
-        <div class="verdict" id="dns-verdict" role="status" hidden>
-            <p class="verdict-title"></p>
-            <p class="verdict-text"></p>
-        </div>
-        <div class="items" id="dns-leak" data-zone="{{ dns_zone }}">
-            <div class="item">
-                <p class="value muted">Checking…</p>
-            </div>
-        </div>
-        <template id="dns-resolver">
-            <div class="item resolver">
-                <span class="tag"></span>
-                <p class="value ip"></p>
-                <p class="detail"></p>
-                <span class="badge"></span>
-            </div>
-        </template>
-    </section>
-    {% endif %}
-</div>
+    </template>
+</section>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
@@ -77,6 +55,14 @@
     // on the other protocol comes from a subdomain that has only an A
     // record (ipv4.) or only an AAAA record (ipv6.).
     const baseHost = location.host.replace(/^ipv[46]\./, "");
+
+    function showAddress(element, address) {
+        const [first, ...rest] = address.split(":");
+        element.textContent = first;
+        for (const part of rest) {
+            element.append(":", document.createElement("wbr"), part);
+        }
+    }
 
     document.querySelectorAll("[data-probe]").forEach(async (el) => {
         const version = Number(el.dataset.probe);
@@ -88,7 +74,7 @@
             );
             const data = await response.json();
             if (!response.ok || data.version !== version) throw new Error();
-            el.textContent = data.ip;
+            showAddress(el, data.ip);
             el.classList.remove("muted");
         } catch {
             el.textContent = "Not detected";
@@ -109,10 +95,9 @@
         };
 
         const showMessage = (text) => {
-            const row = document.createElement("div");
-            row.className = "item";
-            row.innerHTML = '<p class="value muted"></p>';
-            row.querySelector("p").textContent = text;
+            const row = document.createElement("p");
+            row.className = "muted";
+            row.textContent = text;
             dnsLeak.replaceChildren(row);
         };
 
@@ -146,16 +131,16 @@
                     showVerdict(
                         "leak",
                         "Possible DNS leak",
-                        `Resolvers on a different network than your IP address: ${outside.length} of ${resolvers.length} (${orgs}). ` +
-                        "If you use a VPN and these aren't your VPN's or a DNS provider you chose, " +
-                        "your DNS queries bypass the VPN, and whoever runs them can see the sites you visit.",
+                        `We found ${outside.length} of ${resolvers.length} resolvers outside your network (${orgs}). ` +
+                        "If you use a VPN, check whether you or your VPN provider chose these resolvers. " +
+                        "If neither of you did, DNS queries may bypass your VPN and reveal the sites you visit.",
                     );
                 } else if (leak === false) {
                     showVerdict(
                         "ok",
-                        "No apparent DNS leak detected",
-                        "All detected resolvers belong to the same network organisation as your IP address. " +
-                        "This doesn't prove your DNS queries take the same route as the rest of your traffic.",
+                        "No apparent DNS leak",
+                        "Your IP address and all detected resolvers belong to the same organisation. " +
+                        "That doesn't prove DNS queries take the same route as your other traffic.",
                     );
                 } else {
                     showVerdict(
@@ -169,7 +154,7 @@
                 dnsLeak.replaceChildren(...resolvers.map((resolver) => {
                     const row = template.content.cloneNode(true);
                     row.querySelector(".tag").textContent = `IPv${resolver.version}`;
-                    row.querySelector(".value").textContent = resolver.ip;
+                    showAddress(row.querySelector(".ip"), resolver.ip);
                     row.querySelector(".detail").textContent =
                         `${resolver.city}, ${resolver.country} (${resolver.iso_code}) · ${resolver.org}`;
                     const badge = row.querySelector(".badge");
